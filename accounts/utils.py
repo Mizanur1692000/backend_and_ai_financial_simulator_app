@@ -4,15 +4,14 @@ from django.core.mail import send_mail
 from .models import OTPVerification
 
 
-def send_otp_email(email: str, code: str) -> None:
+def send_otp_email(email: str, code: str, subject: str = "Your OTP Verification Code") -> None:
     """
     Send the OTP code to the given email address.
-    In development (DEBUG=True), prints to the runserver terminal.
-    In production, configure SMTP credentials in .env.
+    Uses SMTP when EMAIL_HOST_USER/PASSWORD are set in .env, otherwise prints to console.
     """
     expiry = OTPVerification.OTP_EXPIRY_MINUTES
     send_mail(
-        subject="Your OTP Verification Code",
+        subject=subject,
         message=(
             f"Hello,\n\n"
             f"Your 6-digit OTP verification code is:\n\n"
