@@ -3,6 +3,7 @@ import logging
 from django.contrib.auth import get_user_model
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
+from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import OTPVerification
@@ -17,6 +18,8 @@ from .serializers import (
     VerifyOTPSerializer,
 )
 from .utils import send_otp_email
+from simulator.services.calculator import calculate_financial_impact
+from simulator.services.ai_engine import generate_ai_guidance
 
 logger = logging.getLogger("accounts")
 User = get_user_model()
@@ -220,5 +223,61 @@ class ResetPasswordView(generics.GenericAPIView):
 
         return Response(
             {"detail": "Password has been reset successfully. You can now log in."},
+            status=status.HTTP_200_OK,
+        )
+
+
+class ProfileSimulationView(APIView):
+    """Run an AI financial simulation directly from the user's saved financial profile.
+
+    No request body required — all data is loaded from the profile saved via
+    PUT /api/auth/financial-profile/. The profile is NOT modified by this call.
+    """
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, *args, **kwargs):
+        profile, _ = FinancialProfile.objects.get_or_create(user=request.user)
+        simulation_data = profile.to_simulation_data()
+
+        if all(v in (None, "", 0) for v in simulation_data.values()):
+            return Response(
+                {"detail": "Your financial profile is empty. Please fill it in first via PUT /api/auth/financial-profile/."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        calculation = calculate_financial_impact(simulation_data)
+        if not calculation:
+            return Response(
+                {"detail": "Unable to perform calculation with the saved profile data."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user = request.user
+        ai_guidance = generate_ai_guidance(
+            simulation_data,
+            calculation,
+            user_profile={
+                "username": user.username,
+                "email": user.email,
+                "date_joined": user.date_joined.strftime("%Y-%m-%d"),
+            },
+        )
+        ai_guidance_text = ai_guidance.get("guidance") if isinstance(ai_guidance, dict) else str(ai_guidance)
+
+        profile_snapshot = FinancialProfileSerializer(profile).data
+
+        return Response(
+            {
+                "user": {
+                    "id": user.id,
+                    "username": user.username,
+                    "email": user.email,
+                },
+                "profile": profile_snapshot,
+                "calculation": calculation,
+                "ai_guidance": ai_guidance,
+                "ai_guidance_text": ai_guidance_text,
+            },
             status=status.HTTP_200_OK,
         )

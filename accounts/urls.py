@@ -6,6 +6,7 @@ from .views import (
     ForgotPasswordView,
     LogoutView,
     MeView,
+    ProfileSimulationView,
     RegisterView,
     ResendOTPView,
     ResetPasswordView,
@@ -30,4 +31,5 @@ urlpatterns = [
     # Profile
     path("me/", MeView.as_view(), name="me"),
     path("financial-profile/", FinancialProfileView.as_view(), name="financial-profile"),
+    path("financial-profile/simulate/", ProfileSimulationView.as_view(), name="financial-profile-simulate"),
 ]

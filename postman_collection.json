@@ -1,4 +1,4 @@
-{
+﻿{
   "info": {
     "name": "Auth Backend + Financial Simulator API",
     "description": "JWT Authentication API with OTP Email Verification and AI-powered Financial Simulation",
@@ -452,6 +452,48 @@
           ]
         },
         {
+          "name": "13. Run Profile Simulation",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/financial-profile/simulate/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "financial-profile", "simulate", ""]
+            },
+            "description": "Runs a full AI simulation using the authenticated user's **saved financial profile** — no body required.\n\nAll data is loaded from whatever was last saved via `PUT /api/auth/financial-profile/`. The profile is NOT modified.\n\nReturns:\n- `profile`: the exact saved profile used (same fields as GET /api/auth/financial-profile/)\n- `calculation`: deterministic financial metrics\n- `ai_guidance`: AI-generated advice (assessment, insights, alternatives)\n- `user`: authenticated user info"
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"user\": {\n    \"id\": 1,\n    \"username\": \"john_doe\",\n    \"email\": \"john@example.com\"\n  },\n  \"profile\": {\n    \"monthly_income\": 75000,\n    \"rent\": 15000,\n    \"utilities\": 3000,\n    \"subscriptions_insurance\": 2000,\n    \"existing_loans\": 5000,\n    \"variable_expenses\": 8000,\n    \"current_savings\": 50000,\n    \"dependents\": 1,\n    \"household_responsibility_level\": \"half\",\n    \"income_stability\": \"mostly_stable\",\n    \"risk_tolerance\": \"balanced\",\n    \"purchase_amount\": 100000,\n    \"payment_type\": \"loan\",\n    \"loan_duration\": 24,\n    \"interest_rate\": 9.5,\n    \"plan_name\": \"Buy a Laptop\",\n    \"target_amount\": 100000,\n    \"target_date\": \"2026-12-01\",\n    \"goal_description\": \"Save up for a new laptop\",\n    \"updated_at\": \"2026-03-05T10:05:00Z\"\n  },\n  \"calculation\": {\n    \"fixed_expenses\": 20000,\n    \"baseline_expenses\": 33000,\n    \"baseline_disposable_income\": 42000,\n    \"monthly_payment\": 4607.44,\n    \"total_payable\": 110578.5,\n    \"new_disposable_income\": 37392.56,\n    \"savings_after_purchase\": 50000,\n    \"emergency_buffer\": 115500,\n    \"income_ratio\": 0.499,\n    \"adjusted_ratio\": 0.499,\n    \"risk_level\": \"SAFE\",\n    \"recovery_months\": null\n  },\n  \"ai_guidance\": {\n    \"assessment_title\": \"You're in Good Shape!\",\n    \"risk_level\": \"SAFE\",\n    \"guidance\": \"Based on your monthly income of ৳75,000...\",\n    \"key_insights\": [\n      { \"title\": \"Strong Cash Flow\", \"detail\": \"Your disposable income comfortably covers the monthly loan payment.\" }\n    ],\n    \"safer_alternatives\": [\n      \"Consider a shorter loan duration to reduce total interest paid.\"\n    ]\n  },\n  \"ai_guidance_text\": \"Based on your monthly income of ৳75,000...\"\n}"
+            },
+            {
+              "name": "400 Empty Profile",
+              "status": "Bad Request",
+              "code": 400,
+              "body": "{\n  \"detail\": \"Your financial profile is empty. Please fill it in first via PUT /api/auth/financial-profile/.\"\n}"
+            },
+            {
+              "name": "401 Unauthorized",
+              "status": "Unauthorized",
+              "code": 401,
+              "body": "{\n  \"detail\": \"Authentication credentials were not provided.\"\n}"
+            }
+          ]
+        },
+        {
           "name": "12. Update Financial Profile",
           "request": {
             "auth": {
@@ -487,7 +529,7 @@
       "name": "Financial Simulator",
       "item": [
         {
-          "name": "13. Run AI Simulation",
+          "name": "14. Run AI Simulation",
           "request": {
             "auth": {
               "type": "bearer",
@@ -529,7 +571,7 @@
           ]
         },
         {
-          "name": "14. Run AI Simulation (with overrides)",
+          "name": "15. Run AI Simulation (with overrides)",
           "request": {
             "auth": {
               "type": "bearer",
@@ -557,7 +599,7 @@
               "body": "{\n  \"user\": { \"id\": 1, \"username\": \"john_doe\", \"email\": \"john@example.com\" },\n  \"calculation\": { \"...\" : \"...\" },\n  \"ai_guidance\": { \"...\" : \"...\" },\n  \"ai_guidance_text\": \"...\"\n}"
             }
           ]
-        }
+        },
       ]
     }
   ]
