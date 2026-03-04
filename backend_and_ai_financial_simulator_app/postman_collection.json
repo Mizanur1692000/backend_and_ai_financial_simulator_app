@@ -1,0 +1,564 @@
+{
+  "info": {
+    "name": "Auth Backend + Financial Simulator API",
+    "description": "JWT Authentication API with OTP Email Verification and AI-powered Financial Simulation",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "access_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refresh_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "registered_email",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "1. Register",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "    pm.collectionVariables.set('registered_email', data.email);",
+                  "    console.log('Email saved. Now call Verify OTP with the code from your email/terminal.');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"john_doe\",\n  \"email\": \"john@example.com\",\n  \"password\": \"StrongPass123!\",\n  \"password2\": \"StrongPass123!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/register/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "register", ""]
+            },
+            "description": "Creates an inactive account and sends a 6-digit OTP to the email.\n\nDoes NOT return tokens yet — the account is inactive until OTP is verified.\n\n**Auto-saves** `registered_email` to collection variables."
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "Created",
+              "code": 201,
+              "body": "{\n  \"detail\": \"Account created. A 6-digit OTP has been sent to your email.\",\n  \"email\": \"john@example.com\"\n}"
+            },
+            {
+              "name": "400 Validation Error",
+              "status": "Bad Request",
+              "code": 400,
+              "body": "{\n  \"email\": [\"A user with this email already exists.\"],\n  \"password\": [\"Passwords do not match.\"]\n}"
+            }
+          ]
+        },
+        {
+          "name": "2. Verify OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.collectionVariables.set('access_token', data.tokens.access);",
+                  "    pm.collectionVariables.set('refresh_token', data.tokens.refresh);",
+                  "    console.log('Account verified. Tokens saved.');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{registered_email}}\",\n  \"code\": \"REPLACE_WITH_OTP_FROM_EMAIL\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/verify-otp/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "verify-otp", ""]
+            },
+            "description": "Verifies the 6-digit OTP. On success, activates the account and returns JWT tokens.\n\nReplace `REPLACE_WITH_OTP_FROM_EMAIL` with the actual code from your email (or terminal in dev mode).\n\nOTP expires in **10 minutes**.\n\n**Auto-saves** `access_token` and `refresh_token` to collection variables."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"detail\": \"Account verified successfully.\",\n  \"user\": {\n    \"id\": 1,\n    \"username\": \"john_doe\",\n    \"email\": \"john@example.com\"\n  },\n  \"tokens\": {\n    \"refresh\": \"<refresh_token>\",\n    \"access\": \"<access_token>\"\n  }\n}"
+            },
+            {
+              "name": "400 Invalid OTP",
+              "status": "Bad Request",
+              "code": 400,
+              "body": "{\n  \"code\": [\"Invalid OTP code.\"]\n}"
+            },
+            {
+              "name": "400 OTP Expired",
+              "status": "Bad Request",
+              "code": 400,
+              "body": "{\n  \"code\": [\"OTP has expired. Please request a new one.\"]\n}"
+            }
+          ]
+        },
+        {
+          "name": "3. Resend OTP",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{registered_email}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/resend-otp/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "resend-otp", ""]
+            },
+            "description": "Deletes the old OTP and sends a fresh 6-digit code to the email.\n\nUse this when the OTP expired or was not received."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"detail\": \"A new OTP has been sent to your email.\"\n}"
+            },
+            {
+              "name": "400 Already Verified",
+              "status": "Bad Request",
+              "code": 400,
+              "body": "{\n  \"email\": [\"This account is already verified.\"]\n}"
+            }
+          ]
+        },
+        {
+          "name": "4. Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.collectionVariables.set('access_token', data.access);",
+                  "    pm.collectionVariables.set('refresh_token', data.refresh);",
+                  "    console.log('Tokens saved from login.');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"john@example.com\",\n  \"password\": \"StrongPass123!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "login", ""]
+            },
+            "description": "Authenticates with email + password. Only works after OTP verification.\n\n**Auto-saves** `access_token` and `refresh_token` to collection variables."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"access\": \"<access_token>\",\n  \"refresh\": \"<refresh_token>\"\n}"
+            },
+            {
+              "name": "401 Not Verified / Wrong Credentials",
+              "status": "Unauthorized",
+              "code": 401,
+              "body": "{\n  \"detail\": \"No active account found with the given credentials\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "5. Refresh Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.collectionVariables.set('access_token', data.access);",
+                  "    pm.collectionVariables.set('refresh_token', data.refresh);",
+                  "    console.log('Tokens rotated and saved.');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{refresh_token}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/refresh/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "refresh", ""]
+            },
+            "description": "Exchanges a refresh token for a new access + refresh token pair. Old refresh token is immediately blacklisted."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"access\": \"<new_access_token>\",\n  \"refresh\": \"<new_refresh_token>\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "6. Logout",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{refresh_token}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/logout/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "logout", ""]
+            },
+            "description": "Blacklists the refresh token. The token can never be used again."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"detail\": \"Successfully logged out.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "7. Forgot Password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    console.log('Password reset OTP sent. Check your email or terminal, then call Reset Password.');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"john@example.com\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/forgot-password/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "forgot-password", ""]
+            },
+            "description": "Sends a 6-digit password-reset OTP to the given email.\n\nOnly works for active (verified) accounts.\n\nOTP expires in **10 minutes**."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"detail\": \"A password-reset code has been sent to your email.\"\n}"
+            },
+            {
+              "name": "400 Not Found",
+              "status": "Bad Request",
+              "code": 400,
+              "body": "{\n  \"email\": [\"No active account found with this email.\"]\n}"
+            }
+          ]
+        },
+        {
+          "name": "8. Reset Password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"john@example.com\",\n  \"code\": \"REPLACE_WITH_OTP_FROM_EMAIL\",\n  \"new_password\": \"NewStrongPass123!\",\n  \"new_password2\": \"NewStrongPass123!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/reset-password/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "reset-password", ""]
+            },
+            "description": "Verifies the OTP and sets a new password.\n\nAfter success, log in via **Login** with the new password."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"detail\": \"Password has been reset successfully. You can now log in.\"\n}"
+            },
+            {
+              "name": "400 Invalid OTP",
+              "status": "Bad Request",
+              "code": 400,
+              "body": "{\n  \"code\": [\"Invalid OTP code.\"]\n}"
+            },
+            {
+              "name": "400 OTP Expired",
+              "status": "Bad Request",
+              "code": 400,
+              "body": "{\n  \"code\": [\"OTP has expired. Please request a new one.\"]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Profile",
+      "item": [
+        {
+          "name": "9. Get My Profile",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/auth/me/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "me", ""]
+            },
+            "description": "Returns the authenticated user's basic profile (id, username, email, date_joined)."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"id\": 1,\n  \"username\": \"john_doe\",\n  \"email\": \"john@example.com\",\n  \"date_joined\": \"2026-03-05T10:00:00Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "10. Update My Profile",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+            },
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"john_updated\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/me/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "me", ""]
+            },
+            "description": "Update the authenticated user's username."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"id\": 1,\n  \"username\": \"john_updated\",\n  \"email\": \"john@example.com\",\n  \"date_joined\": \"2026-03-05T10:00:00Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "11. Get Financial Profile",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/auth/financial-profile/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "financial-profile", ""]
+            },
+            "description": "Returns the authenticated user's financial profile. Auto-created with default (zero) values on first access."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"monthly_income\": 0,\n  \"rent\": 0,\n  \"utilities\": 0,\n  \"subscriptions_insurance\": 0,\n  \"existing_loans\": 0,\n  \"variable_expenses\": 0,\n  \"current_savings\": 0,\n  \"dependents\": 0,\n  \"household_responsibility_level\": \"\",\n  \"income_stability\": \"\",\n  \"risk_tolerance\": \"\",\n  \"purchase_amount\": 0,\n  \"payment_type\": \"full\",\n  \"loan_duration\": 0,\n  \"interest_rate\": 0,\n  \"plan_name\": \"\",\n  \"target_amount\": null,\n  \"target_date\": null,\n  \"goal_description\": \"\",\n  \"updated_at\": \"2026-03-05T10:00:00Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "12. Update Financial Profile",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+            },
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"monthly_income\": 4500,\n  \"rent\": 1400,\n  \"utilities\": 220,\n  \"subscriptions_insurance\": 180,\n  \"existing_loans\": 150,\n  \"variable_expenses\": 900,\n  \"current_savings\": 6000,\n  \"dependents\": 1,\n  \"household_responsibility_level\": \"half\",\n  \"income_stability\": \"mostly_stable\",\n  \"risk_tolerance\": \"balanced\",\n  \"purchase_amount\": 2500,\n  \"payment_type\": \"loan\",\n  \"loan_duration\": 12,\n  \"interest_rate\": 18\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/financial-profile/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "financial-profile", ""]
+            },
+            "description": "Update any subset of the financial profile fields. Use PATCH for partial updates or PUT for full replacement.\n\nAll financial data is persisted in PostgreSQL and used automatically when running AI simulations."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"monthly_income\": 4500,\n  \"rent\": 1400,\n  \"utilities\": 220,\n  \"subscriptions_insurance\": 180,\n  \"existing_loans\": 150,\n  \"variable_expenses\": 900,\n  \"current_savings\": 6000,\n  \"dependents\": 1,\n  \"household_responsibility_level\": \"half\",\n  \"income_stability\": \"mostly_stable\",\n  \"risk_tolerance\": \"balanced\",\n  \"purchase_amount\": 2500,\n  \"payment_type\": \"loan\",\n  \"loan_duration\": 12,\n  \"interest_rate\": 18,\n  \"plan_name\": \"\",\n  \"target_amount\": null,\n  \"target_date\": null,\n  \"goal_description\": \"\",\n  \"updated_at\": \"2026-03-05T10:05:00Z\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Financial Simulator",
+      "item": [
+        {
+          "name": "13. Run AI Simulation",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/simulate/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "simulate", ""]
+            },
+            "description": "Runs a financial simulation using the authenticated user's saved financial profile from the database.\n\nSend an empty body `{}` to use all saved profile data, or pass any fields to override them for this simulation only (the DB is NOT updated).\n\n**Requires authentication** — returns 401 without a valid JWT.\n\nReturns:\n- `calculation`: deterministic financial metrics\n- `ai_guidance`: AI-generated advice from Gemini (assessment, insights, alternatives)\n- `user`: authenticated user info"
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"user\": {\n    \"id\": 1,\n    \"username\": \"john_doe\",\n    \"email\": \"john@example.com\"\n  },\n  \"calculation\": {\n    \"fixed_expenses\": 1800,\n    \"baseline_expenses\": 2850,\n    \"baseline_disposable_income\": 1650,\n    \"monthly_payment\": 245.83,\n    \"total_payable\": 2950,\n    \"new_disposable_income\": 1404.17,\n    \"savings_after_purchase\": 6000,\n    \"emergency_buffer\": 9975,\n    \"income_ratio\": 0.312,\n    \"adjusted_ratio\": 0.312,\n    \"risk_level\": \"TIGHT\",\n    \"recovery_months\": null\n  },\n  \"ai_guidance\": {\n    \"assessment_title\": \"Proceed with Caution\",\n    \"risk_level\": \"TIGHT\",\n    \"guidance\": \"Your finances are tight after this purchase...\",\n    \"key_insights\": [\n      { \"title\": \"Thin Buffer\", \"detail\": \"Your savings fall below the recommended emergency fund.\" }\n    ],\n    \"safer_alternatives\": [\n      \"Consider saving for 3 more months before purchasing.\",\n      \"Look for a lower interest rate loan option.\"\n    ]\n  },\n  \"ai_guidance_text\": \"Your finances are tight after this purchase...\"\n}"
+            },
+            {
+              "name": "400 No Profile Data",
+              "status": "Bad Request",
+              "code": 400,
+              "body": "{\n  \"detail\": \"Insufficient data. Please update your financial profile first via PUT /api/auth/financial-profile/.\"\n}"
+            },
+            {
+              "name": "401 Unauthorized",
+              "status": "Unauthorized",
+              "code": 401,
+              "body": "{\n  \"detail\": \"Authentication credentials were not provided.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "14. Run AI Simulation (with overrides)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"purchaseAmount\": 5000,\n  \"paymentType\": \"full\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/simulate/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "simulate", ""]
+            },
+            "description": "Same as 'Run AI Simulation' but overrides specific fields for this run only.\n\nThe DB profile is NOT modified — only this simulation uses the overridden values.\n\nUseful for what-if scenarios (e.g. 'what if I buy something more expensive?')."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"user\": { \"id\": 1, \"username\": \"john_doe\", \"email\": \"john@example.com\" },\n  \"calculation\": { \"...\" : \"...\" },\n  \"ai_guidance\": { \"...\" : \"...\" },\n  \"ai_guidance_text\": \"...\"\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
