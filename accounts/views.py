@@ -139,9 +139,10 @@ class MeView(generics.RetrieveUpdateAPIView):
 
 
 class FinancialProfileView(generics.RetrieveUpdateAPIView):
-    """GET or PUT/PATCH the authenticated user's financial profile.
+    """GET / PUT / PATCH / POST the authenticated user's financial profile.
 
-    The profile is auto-created on first access so the user never gets a 404."""
+    The profile is auto-created on first access so the user never gets a 404.
+    POST behaves like a full save — all provided fields are written to the DB."""
 
     serializer_class = FinancialProfileSerializer
     permission_classes = [permissions.IsAuthenticated]
@@ -149,6 +150,20 @@ class FinancialProfileView(generics.RetrieveUpdateAPIView):
     def get_object(self):
         profile, _ = FinancialProfile.objects.get_or_create(user=self.request.user)
         return profile
+
+    def post(self, request, *args, **kwargs):
+        """Save financial profile data to the database."""
+        profile, _ = FinancialProfile.objects.get_or_create(user=request.user)
+        serializer = self.get_serializer(profile, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(
+            {
+                "detail": "Financial profile saved successfully.",
+                "profile": serializer.data,
+            },
+            status=status.HTTP_200_OK,
+        )
 
 
 class LogoutView(generics.GenericAPIView):

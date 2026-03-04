@@ -494,7 +494,49 @@
           ]
         },
         {
-          "name": "12. Update Financial Profile",
+          "name": "12. Save Financial Profile",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"monthly_income\": 75000,\n  \"rent\": 15000,\n  \"utilities\": 3000,\n  \"subscriptions_insurance\": 2000,\n  \"existing_loans\": 5000,\n  \"variable_expenses\": 8000,\n  \"current_savings\": 50000,\n  \"dependents\": 1,\n  \"household_responsibility_level\": \"half\",\n  \"income_stability\": \"mostly_stable\",\n  \"risk_tolerance\": \"balanced\",\n  \"purchase_amount\": 100000,\n  \"payment_type\": \"loan\",\n  \"loan_duration\": 24,\n  \"interest_rate\": 9.5,\n  \"plan_name\": \"Buy a Laptop\",\n  \"target_amount\": 100000,\n  \"target_date\": \"2026-12-01\",\n  \"goal_description\": \"Save up for a new laptop\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/financial-profile/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "financial-profile", ""]
+            },
+            "description": "Save (POST) the authenticated user's financial profile to the database.\n\nAll provided fields are written to the DB and the updated profile is returned with a confirmation message.\n\nYou can send any subset of fields — omitted fields keep their current value.\n\nAfter saving, use **13. Run Profile Simulation** to get AI-powered analysis."
+          },
+          "response": [
+            {
+              "name": "200 OK — Profile Saved",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"detail\": \"Financial profile saved successfully.\",\n  \"profile\": {\n    \"monthly_income\": 75000,\n    \"rent\": 15000,\n    \"utilities\": 3000,\n    \"subscriptions_insurance\": 2000,\n    \"existing_loans\": 5000,\n    \"variable_expenses\": 8000,\n    \"current_savings\": 50000,\n    \"dependents\": 1,\n    \"household_responsibility_level\": \"half\",\n    \"income_stability\": \"mostly_stable\",\n    \"risk_tolerance\": \"balanced\",\n    \"purchase_amount\": 100000,\n    \"payment_type\": \"loan\",\n    \"loan_duration\": 24,\n    \"interest_rate\": 9.5,\n    \"plan_name\": \"Buy a Laptop\",\n    \"target_amount\": 100000,\n    \"target_date\": \"2026-12-01\",\n    \"goal_description\": \"Save up for a new laptop\",\n    \"updated_at\": \"2026-03-05T10:05:00Z\"\n  }\n}"
+            },
+            {
+              "name": "400 Validation Error",
+              "status": "Bad Request",
+              "code": 400,
+              "body": "{\n  \"payment_type\": [\"\\\"invalid\\\" is not a valid choice.\"]\n}"
+            },
+            {
+              "name": "401 Unauthorized",
+              "status": "Unauthorized",
+              "code": 401,
+              "body": "{\n  \"detail\": \"Authentication credentials were not provided.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "12b. Update Financial Profile (PATCH)",
           "request": {
             "auth": {
               "type": "bearer",
@@ -599,7 +641,7 @@
               "body": "{\n  \"user\": { \"id\": 1, \"username\": \"john_doe\", \"email\": \"john@example.com\" },\n  \"calculation\": { \"...\" : \"...\" },\n  \"ai_guidance\": { \"...\" : \"...\" },\n  \"ai_guidance_text\": \"...\"\n}"
             }
           ]
-        },
+        }
       ]
     }
   ]
